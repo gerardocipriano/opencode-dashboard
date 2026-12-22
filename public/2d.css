@@ -1,5 +1,5 @@
 /* ============================================================
-   Z Fighters · opencode — vista 2D stile DBZ Legacy of Goku (GBA)
+   opencode — vista 2D sperimentale (sprite pixel-art forniti dall utente)
    ============================================================ */
 
 :root {
@@ -246,8 +246,8 @@ textarea {
   background: #000;
 }
 
-/* Freezer sul trono: hotspot, targhetta, invito e fumetto */
-#frieza-btn {
+/* Goku sul trono: hotspot, targhetta, invito e fumetto */
+#service-btn {
   left: 30%;
   top: 44%;
   width: 18%;
@@ -255,7 +255,7 @@ textarea {
   transform: translate(-50%, -50%);
 }
 
-.frieza-tag {
+.service-tag {
   position: absolute;
   z-index: 4;
   left: 30%;
@@ -268,7 +268,7 @@ textarea {
   pointer-events: none;
 }
 
-#frieza-plate {
+#service-plate {
   position: static;
   max-width: none;
   padding: 2px 4px;
@@ -281,18 +281,18 @@ textarea {
 }
 
 @media (max-width: 410px) {
-  #frieza-plate {
+  #service-plate {
     font-size: 7px;
   }
 }
 
 @media (max-width: 365px) {
-  #frieza-plate {
+  #service-plate {
     font-size: 6px;
   }
 }
 
-.frieza-hint {
+.service-hint {
   position: absolute;
   left: 100%;
   top: 50%;
@@ -310,10 +310,10 @@ textarea {
   letter-spacing: 0;
   white-space: nowrap;
   text-shadow: 1px 1px 0 #000;
-  animation: frieza-hint-blink 1s ease-in-out infinite;
+  animation: service-hint-blink 1s ease-in-out infinite;
 }
 
-.frieza-hint::after {
+.service-hint::after {
   content: "";
   width: 0;
   height: 0;
@@ -322,13 +322,13 @@ textarea {
   border-left: 4px solid currentColor;
 }
 
-@keyframes frieza-hint-blink {
+@keyframes service-hint-blink {
   0%,
   100% { opacity: 1; }
   50% { opacity: 0.3; }
 }
 
-#frieza-bubble {
+#service-bubble {
   left: 30%;
   top: 18%;
   max-width: 70%;
@@ -337,8 +337,8 @@ textarea {
   overflow-wrap: anywhere;
 }
 
-#frieza-bubble::after,
-#frieza-bubble::before {
+#service-bubble::after,
+#service-bubble::before {
   left: 30%;
 }
 
@@ -792,7 +792,7 @@ textarea {
   color: var(--gold);
 }
 
-/* Menu di dialogo stile RPG (Freezer) */
+/* Menu di dialogo stile RPG (Goku) */
 .talk-menu {
   margin: 10px 0 0;
   padding: 0;
@@ -948,7 +948,7 @@ textarea {
     scroll-behavior: auto !important;
   }
 
-  .frieza-hint {
+  .service-hint {
     animation: none !important;
   }
 }

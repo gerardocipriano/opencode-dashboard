@@ -11,6 +11,10 @@ const os = require('os');
 const { createCollector } = require('./lib/claude');
 
 const PORT = parseInt(process.env.PORT) || 3456;
+// Loopback by default: the API serves prompts, tool output and costs with no authentication.
+const HOST = process.env.HOST || '127.0.0.1';
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+const EXTRA_HOSTS = (process.env.OC_ALLOWED_HOSTS || '').split(',').map(h => h.trim().toLowerCase()).filter(Boolean);
 const DB_PATH = path.join(os.homedir(), '.local/share/opencode/opencode.db');
 const LOG_PATH = path.join(os.homedir(), '.local/share/opencode/log/opencode.log');
 const LOCKS_DIR = path.join(os.homedir(), '.local/state/opencode/locks');
@@ -175,6 +179,35 @@ function handleLogSSE(req, res) {
   const keepalive = setInterval(() => { res.write(`:keepalive\n\n`); }, 15000);
   req.on('close', () => { clearInterval(interval); clearInterval(keepalive); });
 }
+
+// Host and Origin allowlist: a page on another site that resolves its own name to
+// 127.0.0.1 (DNS rebinding) still sends its own name in Host and Origin.
+function hostAllowed(hostPort) {
+  const m = /^(\[[^\]]+\]|[^:\/@]+)(?::(\d+))?$/.exec(String(hostPort || '').toLowerCase());
+  if (!m) return false;
+  if ((m[2] || '80') !== String(PORT)) return false;
+  return LOOPBACK_HOSTS.has(m[1]) || EXTRA_HOSTS.includes(m[1]);
+}
+
+function originAllowed(origin) {
+  if (origin === undefined) return true;
+  let u;
+  try { u = new URL(origin); } catch { return false; }
+  return (u.protocol === 'http:' || u.protocol === 'https:') && hostAllowed(u.host);
+}
+
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' https://fonts.googleapis.com",
+  "font-src https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join('; ');
 
 function serveFile(res, filePath) {
   const ext = path.extname(filePath);
@@ -821,15 +854,30 @@ function handleAlertsSSE(req, res) {
 // ---- HTTP handler ----
 
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://localhost:' + PORT);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader('Content-Security-Policy', CSP);
+
+  if (!hostAllowed(req.headers.host) || !originAllowed(req.headers.origin) || req.headers['sec-fetch-site'] === 'cross-site') {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Forbidden');
+    return;
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { Allow: 'GET, HEAD', 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Method not allowed');
+    return;
+  }
+  let url;
+  try { url = new URL(req.url, 'http://localhost:' + PORT); } catch { res.writeHead(400); res.end('Bad request'); return; }
   const pathname = url.pathname;
-  res.setHeader('Access-Control-Allow-Origin', '*');
 
   // existing
   if (pathname === '/api/log-stream') { handleLogSSE(req, res); return; }
   if (pathname === '/api/log-archive') {
     const sessionId = url.searchParams.get('sessionId') || '__all__';
-    const lines = getLogLines(sessionId, parseInt(url.searchParams.get('maxLines')) || 200);
+    const lines = getLogLines(sessionId, Math.min(parseInt(url.searchParams.get('maxLines')) || 200, 2000));
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(lines));
     return;
@@ -897,12 +945,19 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  let filePath = pathname === '/' ? '/index.html' : pathname;
-  filePath = path.join(PUBLIC_DIR, filePath);
-  if (!filePath.startsWith(PUBLIC_DIR)) { res.writeHead(403); res.end('Forbidden'); return; }
+  let rel;
+  try { rel = decodeURIComponent(pathname === '/' ? '/index.html' : pathname); } catch { res.writeHead(400); res.end('Bad request'); return; }
+  if (rel.includes('\0')) { res.writeHead(400); res.end('Bad request'); return; }
+  const root = path.resolve(PUBLIC_DIR);
+  const filePath = path.resolve(root, '.' + rel);
+  // Compare with a trailing separator: a bare startsWith would let "public-evil" through.
+  if (!filePath.startsWith(root + path.sep)) { res.writeHead(403); res.end('Forbidden'); return; }
   serveFile(res, filePath);
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, HOST, () => {
   console.log('\n  opencode mission control running at:\n  http://localhost:' + PORT + '\n');
+  if (!['127.0.0.1', '::1', 'localhost'].includes(HOST)) {
+    console.log('  WARNING: listening on ' + HOST + ' with no authentication. Add the names you use to OC_ALLOWED_HOSTS.\n');
+  }
 });

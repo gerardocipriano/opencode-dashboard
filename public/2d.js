@@ -1,4 +1,4 @@
-/* opencode-dashboard · vista 2D "Z Fighters" — motore di rendering
+/* opencode-dashboard · vista 2D sperimentale — motore di rendering
  * Vanilla JS, IIFE, nessuna dipendenza. Legge window.OC2D_DATA.
  */
 (function () {
@@ -52,14 +52,15 @@
   // Backdrops work the same way: add the PNG to public/2d/bg/, register it as
   // atlas.bg.<key> = { src, w, h } and list the key in a ZONES entry (bgs).
   var CAST = {
-    claude: ['goku', 'piccolo', 'trunks'], // Claude Code sessions, by mission id
-    service: ['frieza'],                   // opencode service on the throne
+    claude: ['frieza', 'ginyu', 'burter', 'jeice', 'recoome'], // Claude Code sessions: Freezer and his men
+    sub: ['ginyu', 'burter', 'jeice', 'recoome'],              // Claude sub-agents
+    service: ['goku'],                   // opencode service on the throne
     role: {                                // opencode sessions, by role
-      delegate: ['ginyu', 'burter', 'jeice', 'recoome'],
+      delegate: ['piccolo', 'trunks', 'gohan'],
       plan: ['vegeta'],
       build: ['vegeta']
     },
-    kid: {                                 // child sessions and sub-agents
+    kid: {                                 // opencode child sessions
       explore: ['bubbles'],                // explore/search/research/web types
       work: ['gohan'],                     // plan/general/review/code/test types
       other: ['gohan', 'bubbles']          // everything else
@@ -85,7 +86,7 @@
   var ROLE_LABEL = { delegate: 'truppa delegata', plan: 'stratega', build: 'operaio' };
   var MISSION_COLORS = ['#ff4f8b', '#19e0ff', '#ffe03a', '#8dff4a', '#b983ff', '#ff9a2e'];
   var LIVE_STATUS = { working: true, active: true, stuck: true };
-  var CMD_CFG = { status: 'command', title: 'SALA COMANDI · CLAUDE', bgs: ['throne-empty'], cap: 0, command: true };
+  var CMD_CFG = { status: 'command', title: 'SALA COMANDI · FREEZER', bgs: ['throne-empty'], cap: 0, command: true };
   var CLAUDE_X = 0.22;
   var CLAUDE_Y = 0.80;
   var DELEG_SLOTS = [[0.60, 0.66], [0.60, 0.92], [0.84, 0.66], [0.84, 0.92]];
@@ -154,7 +155,7 @@
   var lastFocus = null;
   var typing = null;
 
-  // Freezer parla: stato del fumetto e baseline degli stati sessione
+  // Goku parla: stato del fumetto e baseline degli stati sessione
   var lastStatusById = new Map();
   var hasBaseline = false;
   var speech = {
@@ -223,9 +224,10 @@
     return pool.length ? pool[fnv1a(String(id)) % pool.length] : '';
   }
 
-  // Claude missions get distinct characters when the pool allows it: the hash
-  // gives the starting preference, the first free name wins. Assignments are
-  // kept per mission id, so a sprite never changes while its mission lives.
+  // Claude missions (Freezer and his men) get distinct characters when the pool
+  // allows it: the hash gives the starting preference, the first free name wins.
+  // Assignments are kept per mission id, so a sprite never changes while its
+  // mission lives.
   function claudeChar(id) {
     var pool = (cast && cast.claude) || [];
     if (!pool.length) return '';
@@ -275,6 +277,7 @@
     claudeAssign.clear();
     cast = {
       claude: live(CAST.claude),
+      sub: live(CAST.sub),
       service: live(CAST.service),
       role: liveMap(CAST.role),
       kid: liveMap(CAST.kid)
@@ -423,8 +426,8 @@
         live += m.live.length + m.ghosts.length;
       });
       if (missions.length > 0 || live > 0) {
-        addStat(stats, 'claude al lavoro', cw, 'claude-working');
-        addStat(stats, 'claude in attesa', cwait, 'claude-waiting');
+        addStat(stats, 'freezer al lavoro', cw, 'claude-working');
+        addStat(stats, 'freezer in attesa', cwait, 'claude-waiting');
         addStat(stats, 'deleghe vive', live, 'deleg-live');
       }
     }
@@ -444,7 +447,7 @@
     if (!overview) return;
 
     var alive = !!(overview.service && overview.service.alive);
-    var key = alive ? 'throne' : 'throne-empty';
+    var key = alive ? 'throne-goku' : 'throne-empty';
     var info = atlas.bg[key] || atlas.bg['throne-empty'] || atlas.bg['throne'];
     if (!info) return;
 
@@ -552,7 +555,7 @@
     return f && f.missionId ? missionById.get(f.missionId) || null : null;
   }
 
-  // ---- Freezer: fumetto, commenti e targhetta ----
+  // ---- Goku: fumetto, commenti e targhetta ----
 
   function serviceAlive() {
     return !!(overview && overview.service && overview.service.alive);
@@ -577,7 +580,7 @@
   }
 
   function renderSpeech() {
-    var el = $('frieza-bubble');
+    var el = $('service-bubble');
     if (!el) return;
     if (speech.current && !openId) {
       if (el.textContent !== speech.current.text) el.textContent = speech.current.text;
@@ -701,7 +704,7 @@
 
       if (c.status === 'waiting' && before.status !== 'waiting' && c.kind !== 'bg') {
         logEvent('claude-wait', { claude: c.id });
-        pushSpeech('Claude di ' + truncate(project, 18) + ' aspetta te.', 'evt:cwait');
+        pushSpeech('Freezer su ' + truncate(project, 18) + ' aspetta te.', 'evt:cwait');
       }
 
       c.subagents.forEach(function (sub) {
@@ -709,7 +712,7 @@
         if (was === undefined) {
           logEvent('sub-start', { claude: c.id, sub: sub.id });
           pendingFx.push({ kind: 'sub-start', claude: c.id, fid: subFid(c.id, sub.id) });
-          pushSpeech('Claude chiama rinforzi: un ' + truncate(sub.type, 16) + ' entra in campo.', 'evt:csub');
+          pushSpeech('Freezer chiama rinforzi: un ' + truncate(sub.type, 16) + ' entra in campo.', 'evt:csub');
         } else if (was !== sub.state && sub.state === 'done') {
           logEvent('sub-done', { claude: c.id, sub: sub.id });
         }
@@ -722,7 +725,7 @@
         var title = truncate(d.title || (byId.get(d.sessionId) || {}).title || 'una missione', 24);
         logEvent('deleg-start', { claude: c.id, session: d.sessionId, title: d.title });
         pendingFx.push({ kind: 'deleg-start', claude: c.id, session: d.sessionId, fresh: d.sessionId && !prevSessionIds.has(d.sessionId) });
-        pushSpeech('Claude manda in campo ' + title + '.', 'evt:cstart');
+        pushSpeech('Freezer manda in campo ' + title + '.', 'evt:cstart');
       });
     });
 
@@ -750,20 +753,20 @@
           holds.set(s.id, { claudeId: owner, start: now, until: now + HOLD_MS, status: 'idle' });
           logEvent('deleg-done', { claude: owner, session: s.id, title: s.title });
           pendingFx.push({ kind: 'deleg-done', claude: owner, session: s.id });
-          pushSpeech(title + ' torna da Claude: missione compiuta.', 'evt:cdone');
+          pushSpeech(title + ' torna da Freezer: missione compiuta.', 'evt:cdone');
           return;
         }
         if (s.status === 'failed' && wasLive) {
           holds.set(s.id, { claudeId: owner, start: now, until: now + HOLD_MS, status: 'failed' });
           logEvent('deleg-fail', { claude: owner, session: s.id, title: s.title });
           pendingFx.push({ kind: 'deleg-fail', claude: owner, session: s.id });
-          pushSpeech('La missione ' + title + ' è fallita. Claude non sarà contento.', 'evt:cfail');
+          pushSpeech('La missione ' + title + ' è fallita. Freezer non sarà contento.', 'evt:cfail');
           return;
         }
         if (s.status === 'stuck' && before !== 'stuck') {
           logEvent('deleg-stuck', { claude: owner, session: s.id, title: s.title });
           pendingFx.push({ kind: 'deleg-stuck', claude: owner, session: s.id });
-          pushSpeech(title + ' è bloccata. Claude aspetta.', 'evt:cstuck');
+          pushSpeech(title + ' è bloccata. Freezer aspetta.', 'evt:cstuck');
           return;
         }
         return;
@@ -839,17 +842,17 @@
     setConn(state);
 
     if (state === 'offline' && was !== 'offline') {
-      pushSpeech('Ho perso il contatto con la mia astronave.', 'conn:offline');
+      pushSpeech('Ho perso il contatto con la base.', 'conn:offline');
     } else if (state === 'live' && was === 'offline') {
       pushSpeech('Contatto ristabilito.', 'conn:live');
     }
   }
 
-  function updateFriezaTag() {
-    var plate = $('frieza-plate');
-    var hint = $('frieza-hint');
+  function updateServiceTag() {
+    var plate = $('service-plate');
+    var hint = $('service-hint');
     var alive = serviceAlive();
-    if (plate) plate.textContent = alive ? 'FREEZER · servizio opencode' : 'TRONO VUOTO · servizio giù';
+    if (plate) plate.textContent = alive ? 'GOKU · servizio opencode' : 'TRONO VUOTO · servizio giù';
     if (hint) hint.hidden = !alive;
   }
 
@@ -1130,7 +1133,7 @@
     };
     f.char = claudeChar(m.id);
     f.role = 'claude';
-    f.label = 'Claude';
+    f.label = 'Freezer';
     f.missionId = m.id;
     f.mission = m;
     f.isCompanion = false;
@@ -1154,7 +1157,7 @@
       todos: { done: 0, total: 0 },
       subType: sub.type
     };
-    f.char = kidFor(sub.type, sub.id);
+    f.char = castPick(cast.sub, sub.id);
     f.role = 'sub';
     f.label = charLabel(f.char);
     f.scale = f.hash % 3 === 0 ? 1.125 : 1;
@@ -1179,14 +1182,14 @@
     var s = f.session;
     var m = missionOf(f);
     if (f.kind === 'claude') {
-      return 'Claude — ' + f.mission.project + ' — ' + claudeState(f.mission.c);
+      return 'Freezer — ' + f.mission.project + ' — ' + claudeState(f.mission.c);
     }
     if (f.kind === 'sub') {
       var mm = missionOf(f);
-      return 'Sub-agente ' + s.title + ' di Claude' + (mm ? ' · ' + mm.project : '') + ' — ' + (s.status === 'working' ? 'in corso' : 'finito');
+      return 'Sub-agente ' + s.title + ' di Freezer' + (mm ? ' · ' + mm.project : '') + ' — ' + (s.status === 'working' ? 'in corso' : 'finito');
     }
     var base = f.label + ' — ' + (s.title || 'Senza titolo') + ' — ' + statusLabel(s.status);
-    if (f.missionId) base += ' — delegata da Claude' + (m ? ' · ' + m.project : '');
+    if (f.missionId) base += ' — delegata da Freezer' + (m ? ' · ' + m.project : '');
     return base;
   }
 
@@ -1418,7 +1421,7 @@
     if (!zs.empty) {
       var empty = document.createElement('div');
       empty.className = 'panel-empty';
-      empty.textContent = 'Nessuna sessione Claude attiva.';
+      empty.textContent = 'Nessuna sessione Freezer attiva.';
       zs.empty = empty;
     }
 
@@ -1454,10 +1457,10 @@
         var m = plan.mission;
         panel.mission = m;
         panel.el.setAttribute('data-mission', m.id);
-        panel.el.setAttribute('aria-label', 'Missione di Claude · ' + m.project + ' · ' + claudeState(m.c));
+        panel.el.setAttribute('aria-label', 'Missione di Freezer · ' + m.project + ' · ' + claudeState(m.c));
         panel.strip.style.background = m.color;
         var nLive = m.live.length + m.ghosts.length;
-        panel.strip.textContent = (plan.part === 0 ? 'CLAUDE · ' : 'CONTINUA · ') + truncate(m.project, 16) +
+        panel.strip.textContent = (plan.part === 0 ? 'FREEZER · ' : 'CONTINUA · ') + truncate(m.project, 16) +
           ' · ' + claudeState(m.c) + (nLive ? ' · ' + nLive + ' deleghe' : '') +
           (plan.parts > 1 ? ' · ' + (plan.part + 1) + '/' + plan.parts : '');
         panel.moreEl.hidden = true;
@@ -1517,9 +1520,9 @@
         });
       } else {
         panel.el.removeAttribute('data-mission');
-        panel.el.setAttribute('aria-label', 'Sala comandi · Claude a riposo');
+        panel.el.setAttribute('aria-label', 'Sala comandi · Freezer a riposo');
         panel.strip.style.background = '#9aa3c7';
-        panel.strip.textContent = 'CLAUDE · A RIPOSO · ' + plan.list.length;
+        panel.strip.textContent = 'FREEZER · A RIPOSO · ' + plan.list.length;
         panel.moreEl.hidden = true;
         plan.list.forEach(function (m, slot) {
           var cf = ensureClaudeFighter(m);
@@ -1677,7 +1680,7 @@
     applyFx();
 
     if (openId === SERVICE_ID) {
-      // Dialog di Freezer: le risposte si calcolano al click, non a ogni overview.
+      // Dialog di Goku: le risposte si calcolano al click, non a ogni overview.
       return;
     }
 
@@ -2147,7 +2150,7 @@
     return pts;
   }
 
-  // filo di ki di una missione: dal mittente (Claude) al destinatario
+  // filo di ki di una missione: dal mittente (Freezer) al destinatario
   function drawMissionThread(ctx, pts, color, mode, thick, now, alpha) {
     var off = reducedMotion ? 0 : Math.floor(now / 45);
     var a = alpha;
@@ -2457,7 +2460,7 @@
       return [
         ['Tipo', s.title],
         ['Stato', s.status === 'working' ? 'in corso' : 'finito'],
-        ['Agli ordini di', 'Claude' + (mm ? ' · ' + mm.project : '')]
+        ['Agli ordini di', 'Freezer' + (mm ? ' · ' + mm.project : '')]
       ];
     }
 
@@ -2475,7 +2478,7 @@
 
     var from = missionOf(f);
     var rows0 = [['Stato', statusLabel(s.status)]];
-    if (f.missionId) rows0.push(['Delegata da', 'Claude · ' + (from ? from.project : (s.claude && s.claude.short) || '—')]);
+    if (f.missionId) rows0.push(['Delegata da', 'Freezer · ' + (from ? from.project : (s.claude && s.claude.short) || '—')]);
     return rows0.concat([
       ['Ultima mossa', move],
       ['Modello', model],
@@ -2596,16 +2599,16 @@
     if (values.length) startTyping(values);
   }
 
-  // ---- dialog di Freezer (il servizio opencode) ----
+  // ---- dialog di Goku (il servizio opencode) ----
 
-  var SERVICE_OPENING = 'Ohoho. Io sono il servizio opencode: ogni guerriero qui sotto combatte ai miei ordini. Cosa vuoi sapere?';
+  var SERVICE_OPENING = 'Ehi! Sono Goku, il servizio opencode: ogni guerriero qui sotto si allena con me. Cosa vuoi sapere?';
   var SERVICE_DOWN = 'Il trono è vuoto: il servizio opencode non risponde.';
   var TALK_OPTIONS = [
     { key: 'status', label: 'Come stai?' },
     { key: 'fighting', label: 'Chi sta combattendo?' },
     { key: 'cost', label: 'Quanto ci costa?' },
     { key: 'problems', label: 'Ci sono problemi?' },
-    { key: 'claude', label: 'E Claude?' },
+    { key: 'claude', label: 'E Freezer?' },
     { key: 'bye', label: 'Arrivederci' }
   ];
 
@@ -2689,15 +2692,15 @@
 
   function claudeAnswer() {
     if (!overview.claudeSupported) {
-      return 'Non vedo nessun Claude da qui: il server non mi manda notizie.';
+      return 'Non vedo nessun Freezer da qui: il server non mi manda notizie.';
     }
-    if (!missions.length) return 'Nessun Claude in vista. La sala comandi è vuota.';
+    if (!missions.length) return 'Nessun Freezer in vista. La sala comandi è vuota.';
 
     var working = missions.filter(function (m) { return m.c.status === 'working'; });
     var waiting = missions.filter(function (m) { return m.c.status === 'waiting' && m.c.kind !== 'bg'; });
     var bg = missions.filter(function (m) { return m.c.status === 'waiting' && m.c.kind === 'bg'; });
     var idle = missions.filter(function (m) { return m.c.status === 'idle'; });
-    var parts = ['Claude: ' + missions.length + (missions.length === 1 ? ' sessione' : ' sessioni') +
+    var parts = ['Freezer: ' + missions.length + (missions.length === 1 ? ' sessione' : ' sessioni') +
       ' (' + working.length + ' al lavoro, ' + (waiting.length + bg.length) + ' in attesa, ' + idle.length + ' a riposo).'];
 
     if (waiting.length) {
@@ -2742,7 +2745,7 @@
     stopTyping();
 
     var title = $('dialog-title');
-    if (title) title.textContent = 'FREEZER · servizio opencode';
+    if (title) title.textContent = 'GOKU · servizio opencode';
 
     drawPortraitChar(cast.service[0]);
 
@@ -2797,7 +2800,7 @@
     if (!dialog) return;
 
     openId = SERVICE_ID;
-    lastFocus = $('frieza-btn') || document.activeElement;
+    lastFocus = $('service-btn') || document.activeElement;
 
     populateServiceDialog(true);
     dialog.hidden = false;
@@ -2885,7 +2888,7 @@
     layout();
     renderHud();
     drawBanner();
-    updateFriezaTag();
+    updateServiceTag();
     if (!running) startLoop();
   }
 
@@ -3004,8 +3007,8 @@
     var close = $('dialog-close');
     if (close) close.addEventListener('click', closeDialog);
 
-    var friezaBtn = $('frieza-btn');
-    if (friezaBtn) friezaBtn.addEventListener('click', openServiceDialog);
+    var serviceBtn = $('service-btn');
+    if (serviceBtn) serviceBtn.addEventListener('click', openServiceDialog);
 
     setInterval(speechTick, 250);
 
@@ -3020,7 +3023,7 @@
       startLoop();
     }).catch(function (err) {
       handleConn('offline');
-      showFatal('Impossibile caricare gli asset della vista 2D. ' + (err && err.message ? err.message : ''));
+      showFatal('Vista 2D sperimentale: sprite non trovati in public/2d/ (sprites.png, atlas.json, bg/). Vedi il README. ' + (err && err.message ? err.message : ''));
     });
   }
 

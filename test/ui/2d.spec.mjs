@@ -99,12 +99,12 @@ console.log('\n[1] desktop 1440x900, mock completo');
   const s0 = await st(page);
 
   check('zona sala comandi presente e visibile', await page.locator('[data-zone="command"]').isVisible());
-  check('3 personaggi Claude', (await page.locator('.fighter-btn[data-kind="claude"]').count()) === 3);
+  check('3 personaggi Freezer', (await page.locator('.fighter-btn[data-kind="claude"]').count()) === 3);
   const claudeChars = new Set(s0.fighters.filter((f) => f.kind === 'claude').map((f) => f.char));
-  check('Claude dal pool dei guerrieri', claudeChars.size >= 1 && [...claudeChars].every((c) => ['goku', 'piccolo', 'trunks'].includes(c)), [...claudeChars]);
-  check('tre Claude con sprite distinti', claudeChars.size === 3, [...claudeChars]);
+  check('Freezer e i suoi uomini dal pool dei villain', claudeChars.size >= 1 && [...claudeChars].every((c) => ['frieza', 'ginyu', 'burter', 'jeice', 'recoome'].includes(c)), [...claudeChars]);
+  check('tre Freezer con sprite distinti', claudeChars.size === 3, [...claudeChars]);
   const ocChars = new Set(s0.fighters.filter((f) => f.kind === 'oc').map((f) => f.char));
-  check('nessuna sessione opencode usa goku o frieza', !ocChars.has('goku') && !ocChars.has('frieza'), [...ocChars]);
+  check('nessuna sessione opencode usa i villain o Goku', !ocChars.has('goku') && !['frieza', 'ginyu', 'burter', 'jeice', 'recoome'].some((c) => ocChars.has(c)), [...ocChars]);
 
   const mA = s0.missions.find((m) => m.id === A);
   check('missione A: 3 deleghe vive', mA && mA.live.length === 3, mA);
@@ -136,7 +136,7 @@ console.log('\n[1] desktop 1440x900, mock completo');
   check('ruoli opencode presenti: delegate, plan, build, kid', ['delegate', 'plan', 'build', 'kid'].every((r) => roles.has(r)), [...roles]);
   const plan = s0.fighters.find((f) => f.id === 's-plan-1');
   const del = s0.fighters.find((f) => f.id === 's-del-1');
-  check('casting: plan=vegeta, delegata dal pool Ginyu', plan.char === 'vegeta' && ['ginyu', 'burter', 'jeice', 'recoome'].includes(del.char), { plan: plan.char, del: del.char });
+  check('casting: plan=vegeta, delegata dal pool buono', plan.char === 'vegeta' && ['piccolo', 'trunks', 'gohan'].includes(del.char), { plan: plan.char, del: del.char });
 
   await shot(page, 'desktop-1-start');
 
@@ -164,7 +164,7 @@ console.log('\n[1] desktop 1440x900, mock completo');
   rows = await dialogRows(page);
   check('dialog Claude (tastiera): attende te + deleghe con titoli', rows.some((r) => /^Stato: attende te/.test(r)) && rows.some((r) => /non collegata/.test(r)), rows);
   const aria = await page.locator(`.fighter-btn[data-kind="claude"][data-mission="${B}"]`).getAttribute('aria-label');
-  check('aria-label del bottone Claude significativo', /^Claude — lumen-web — attende te$/.test(aria), aria);
+  check('aria-label del bottone Freezer significativo', /^Freezer — lumen-web — attende te$/.test(aria), aria);
   await page.keyboard.press('Escape');
 
   // dialog delegata
@@ -173,20 +173,20 @@ console.log('\n[1] desktop 1440x900, mock completo');
   await page.keyboard.press('Shift');
   await sleep(150);
   rows = await dialogRows(page);
-  check('dialog delegata: "Delegata da: Claude · orion-api"', rows.includes('Delegata da: Claude · orion-api'), rows);
+  check('dialog delegata: "Delegata da: Freezer · orion-api"', rows.includes('Delegata da: Freezer · orion-api'), rows);
   check('click su delegata evidenzia la missione', (await st(page)).highlight === A);
   await page.keyboard.press('Escape');
 
-  // Freezer: E Claude?
-  await page.locator('#frieza-btn').click();
+  // Goku: E Freezer?
+  await page.locator('#service-btn').click();
   await waitState(page, () => !document.getElementById('dialog').hidden);
   const opts = await page.$$eval('.talk-opt', (els) => els.map((e) => e.textContent));
-  check('Freezer: opzione "E Claude?"', opts.includes('E Claude?'), opts);
-  await page.locator('.talk-opt', { hasText: 'E Claude?' }).click();
+  check('Goku: opzione "E Freezer?"', opts.includes('E Freezer?'), opts);
+  await page.locator('.talk-opt', { hasText: 'E Freezer?' }).click();
   await page.keyboard.press('Shift');
   await sleep(200);
   const line = await page.$eval('#service-line', (e) => e.textContent);
-  check('Freezer risponde su Claude con dati', /Claude: 3 sessioni/.test(line) && /Aspettano te: lumen-web/.test(line) && /orion-api 3/.test(line) && /non collegate: 1/.test(line), line);
+  check('Goku risponde su Freezer con dati', /Freezer: 3 sessioni/.test(line) && /Aspettano te: lumen-web/.test(line) && /orion-api 3/.test(line) && /non collegate: 1/.test(line), line);
   await page.keyboard.press('Escape');
 
   // coreografia: attende tutti gli eventi dello script
@@ -229,8 +229,8 @@ console.log('\n[1] desktop 1440x900, mock completo');
   check('A ora in attesa: marcatore ? (indicatore)', s1.missions.find((m) => m.id === A).status === 'waiting');
   const hud2 = await page.$$eval('#hud-stats [data-stat]', (els) => Object.fromEntries(els.map((e) => [e.dataset.stat, e.textContent.trim()])));
   check('HUD aggiornato dopo il copione (2 al lavoro, 1 in attesa)', /2$/.test(hud2['claude-working'] || '') && /1$/.test(hud2['claude-waiting'] || ''), hud2);
-  const speech = await page.$eval('#frieza-bubble', (e) => ({ hidden: e.hidden, t: e.textContent }));
-  console.log('  info bolla Freezer:', JSON.stringify(speech));
+  const speech = await page.$eval('#service-bubble', (e) => ({ hidden: e.hidden, t: e.textContent }));
+  console.log('  info bolla Goku:', JSON.stringify(speech));
   console.log(`  info costo frame (disegno di tutti i pannelli, mock completo): avg ${fr.avg.toFixed(2)} ms, max ${fr.max.toFixed(1)} ms su ${fr.n} tick`);
   await shot(page, 'desktop-6-end');
   check('nessun errore in console / richieste fallite (desktop)', problems.length === 0, problems);
@@ -245,7 +245,7 @@ console.log('\n[2] mobile 390x844');
   await sleep(500);
   const over = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
   check('nessun overflow orizzontale su mobile', over.sw <= over.iw, over);
-  check('mobile: sala comandi con 3 Claude', (await page.locator('.fighter-btn[data-kind="claude"]').count()) === 3);
+  check('mobile: sala comandi con 3 Freezer', (await page.locator('.fighter-btn[data-kind="claude"]').count()) === 3);
   const small = await page.$$eval('.fighter-btn', (els) => els.filter((e) => e.getBoundingClientRect().width < 24).length);
   console.log('  info bottoni sotto i 24 px:', small);
   await shot(page, 'mobile-1-full');
@@ -305,13 +305,13 @@ console.log('\n[4] vecchio server: fixture senza `claude`');
   check('nessuna delega estratta (tutte nelle zone di stato)', s.panels.every((p) => p.zone !== 'command' || p.ids.length === 0));
   check('HUD senza contatori Claude', (await page.locator('#hud-stats [data-stat]').count()) === 0);
   check('nessun badge missione', (await page.locator('.m-badge').count()) === 0);
-  await page.locator('#frieza-btn').click();
+  await page.locator('#service-btn').click();
   await waitState(page, () => !document.getElementById('dialog').hidden);
-  await page.locator('.talk-opt', { hasText: 'E Claude?' }).click();
+  await page.locator('.talk-opt', { hasText: 'E Freezer?' }).click();
   await page.keyboard.press('Shift');
   await sleep(200);
   const line = await page.$eval('#service-line', (e) => e.textContent);
-  check('Freezer: risposta onesta senza dati Claude', /Non vedo nessun Claude/.test(line), line);
+  check('Goku: risposta onesta senza dati Freezer', /Non vedo nessun Freezer/.test(line), line);
   await page.keyboard.press('Escape');
   await shot(page, 'oldserver-1');
   check('nessun errore (vecchio server)', problems.length === 0, problems);

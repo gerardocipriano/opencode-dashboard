@@ -4462,7 +4462,15 @@ function loadFirstPaint() {
   loadHealth();
 }
 
+// The 2D view ships without sprites; the link appears only when the user has added them.
+function revealExperimental2d() {
+  const link = document.querySelector('.ibtn-2d');
+  if (!link) return;
+  fetch('2d/atlas.json', { method: 'HEAD' }).then(r => { if (r.ok) link.hidden = false; }).catch(() => {});
+}
+
 function init() {
+  revealExperimental2d();
   paintStoredPrefs(storeGet('ocmc:v1', {}));
   applyMode();
   readHash();
