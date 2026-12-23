@@ -1,4 +1,4 @@
-/* opencode-dashboard · vista 2D sperimentale — motore di rendering
+/* opencode-dashboard · vista 2D "Z Fighters" — motore di rendering
  * Vanilla JS, IIFE, nessuna dipendenza. Legge window.OC2D_DATA.
  */
 (function () {
@@ -3023,7 +3023,7 @@
       startLoop();
     }).catch(function (err) {
       handleConn('offline');
-      showFatal('Vista 2D sperimentale: sprite non trovati in public/2d/ (sprites.png, atlas.json, bg/). Vedi il README. ' + (err && err.message ? err.message : ''));
+      showFatal('Impossibile caricare gli asset della vista 2D. ' + (err && err.message ? err.message : ''));
     });
   }
 

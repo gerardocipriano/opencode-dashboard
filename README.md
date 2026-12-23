@@ -39,11 +39,11 @@ When you delegate coding work to opencode (from a terminal, from scripts or from
 </tr>
 </table>
 
-## 2D view (experimental)
+## 2D view
 
 `/2d.html` is an alternative, animated view of the same data: every session is a character on a map, and Claude Code sessions appear with their sub-agents, linked to the opencode sessions they delegated to. Append `?mock=1` for a demo mode on fake data.
 
-The repository does not ship any sprites or backdrops, so the view is off by default and the `2D` button in the header stays hidden. To use it, put your own pixel art in `public/2d/`: `sprites.png`, `atlas.json` and the backdrops in `bg/`. These paths are git-ignored. Only use art you have the right to use.
+The sprites and backdrops come from DBZ Legacy of Goku 1 and 2 (GBA), ripped by Grim, Lloyd_irving_1, Zidane_Blake and Poornbaba via The Spriters Resource. They are for personal use and are not covered by this repository's MIT licence.
 
 ### Adding characters and backdrops
 
@@ -197,7 +197,7 @@ curl -sN http://localhost:3456/api/alerts | grep --line-buffered '^data:'
 
 Append `?mock=1` to the URL to run the UI on deterministic fake data, without opencode. `?mock=1&still=1` starts with the live tick paused. In mock mode `window.__ocmock` lets you emit parts, drop the connection, change a session status or send a burst of events, which is what the acceptance tests use.
 
-Run the tests with `npm test` (`node:test`, no dependencies). The 2D view check, `test/ui/2d.spec.mjs`, needs Playwright and your own sprites in `public/2d/`; CI does not run it. They build fake Claude and opencode data in a temp directory, so they never touch your real sessions.
+Run the tests with `npm test` (`node:test`, no dependencies). The 2D view check, `test/ui/2d.spec.mjs`, needs Playwright; CI does not run it. They build fake Claude and opencode data in a temp directory, so they never touch your real sessions.
 
 Project layout:
 
@@ -212,7 +212,7 @@ public/2d.html       2D view: markup
 public/2d.css        2D view: styles
 public/2d.js         2D view: scenes and rendering
 public/2d-data.js    2D view: data adapter and mock data
-public/2d/           2D view: user-supplied sprites (git-ignored)
+public/2d/           2D view: image assets
 ```
 
 The visual direction, phosphor green on near black with an amber accent, uses Big Shoulders Display and IBM Plex Mono from Google Fonts.

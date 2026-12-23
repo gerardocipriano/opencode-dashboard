@@ -8,7 +8,7 @@ First tagged release.
 
 - Live dashboard for opencode v2 sessions: tool stream, session status, transcript detail, cost tracking, system panel, stall alerts.
 - Claude Code sessions next to opencode's, linked to the opencode sessions they delegated to.
-- Experimental 2D view, off by default. It needs user-supplied sprites in `public/2d/`.
+- 2D view with Dragon Ball characters, at `/2d.html`.
 - `HOST` and `OC_ALLOWED_HOSTS` settings.
 - Security tests and a GitHub Actions workflow running `npm test`.
 
@@ -24,4 +24,3 @@ First tagged release.
 ### Changed
 
 - Minimum Node.js is 22.13, where `node:sqlite` needs no flag.
-- The 2D sprites and backdrops are no longer part of the repository, because they come from a commercial game and cannot be redistributed.

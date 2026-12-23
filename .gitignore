@@ -7,8 +7,3 @@ node_modules/
 .agents/
 skills-lock.json
 CLAUDE.md
-
-# 2D view sprites: ripped from a commercial game, not redistributable (see README)
-public/2d/sprites.png
-public/2d/atlas.json
-public/2d/bg/
